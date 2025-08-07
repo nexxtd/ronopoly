@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metroplex Empire</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #24243e, #302b63);
+            color: white;
+            overflow-x: auto;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            min-height: 100vh;
+        }
+
+        .lobby-screen, .game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .lobby-screen.active, .game-screen.active {
+            display: flex;
+        }
+
+        .game-title {
+            font-size: 3.5em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #FFD700, #FFA500, #FF6347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 8px rgba(255, 215, 0, 0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.3)); }
+            to { filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.6)); }
+        }
+
+        .lobby-content {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-group {
+            margin: 20px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            color: #FFD700;
+        }
+
+        .input-group input {
+            width: 300px;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1.1em;
+            text-align: center;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FF6347, #FFD700);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            color: #1a1a2e;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 99, 71, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 99, 71, 0.5);
+        }
+
+        .players-list {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .player-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            margin: 5px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .board-container {
+            position: relative;
+            width: min(90vw, 800px);
+            height: min(90vw, 800px);
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            border: 6px solid #FFD700;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            margin: 10px;
+        }
+
+        .board {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: radial-gradient(circle at center, #3498db, #2980b9);
+            border-radius: 14px;
+            display: grid;
+            grid-template-columns: 1fr 6fr 1fr;
+            grid-template-rows: 1fr 6fr 1fr;
+        }
+
+        .corner {
+            position: relative;
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border: 2px solid #FFD700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        .corner.go {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            border-radius: 14px 0 0 0;
+        }
+
+        .corner.jail {
+            background: linear-gradient(45deg, #7f8c8d, #95a5a6);
+            border-radius: 0 0 0 14px;
+        }
+
+        .corner.free-parking {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            border-radius: 0 14px 0 0;
+        }
+
+        .corner.go-to-jail {
+            background: linear-gradient(45deg, #8e44ad, #9b59b6);
+            border-radius: 0 0 14px 0;
+        }
+
+        .side {
+            display: flex;
+        }
+
+        .side.top, .side.bottom {
+            flex-direction: row;
+        }
+
+        .side.left, .side.right {
+            flex-direction: column;
+        }
+
+        .property {
+            flex: 1;
+            position: relative;
+            border: 1px solid #FFD700;
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            font-size: 0.7em;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .property:hover {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            transform: scale(1.02);
+        }
+
+        .property-color {
+            width: 100%;
+            height: 20%;
+            border-radius: 3px;
+            margin-bottom: 2px;
+        }
+
+        .property-name {
+            font-weight: bold;
+            color: white;
+            margin-bottom: 2px;
+        }
+
+        .property-price {
+            color: #FFD700;
+            font-size: 0.8em;
+        }
+
+        .center-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .logo {
+            font-size: 2em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .dice-container {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .dice {
+            width: 60px;
+            height: 60px;
+            background: white;
+            color: #1a1a2e;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            animation: roll 0.5s ease-in-out;
+        }
+
+        @keyframes roll {
+            0%, 100% { transform: rotateX(0) rotateY(0); }
+            25% { transform: rotateX(90deg) rotateY(45deg); }
+            50% { transform: rotateX(180deg) rotateY(90deg); }
+            75% { transform: rotateX(270deg) rotateY(135deg); }
+        }
+
+        .player-token {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            position: absolute;
+            border: 3px solid white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            transition: all 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .player-token.player1 { background: #e74c3c; }
+        .player-token.player2 { background: #3498db; }
+        .player-token.player3 { background: #2ecc71; }
+        .player-token.player4 { background: #f39c12; }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 800px;
+            margin: 20px 0;
+        }
+
+        .player-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 150px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .player-info.active {
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .player-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .player-money {
+            color: #2ecc71;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .property-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid #FFD700;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .status-message {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid #FFD700;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .game-title { font-size: 2.5em; }
+            .board-container { width: 95vw; height: 95vw; }
+            .property { font-size: 0.6em; }
+            .game-info { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Lobby Screen -->
+        <div class="lobby-screen active">
+            <h1 class="game-title">🏢 METROPLEX EMPIRE 🏢</h1>
+            <div class="lobby-content">
+                <div class="input-group">
+                    <label>Your Name:</label>
+                    <input type="text" id="playerName" placeholder="Enter your name" maxlength="12">
+                </div>
+                
+                <button class="btn" onclick="createGame()">🎮 Create Game</button>
+                <button class="btn" onclick="showJoinGame()">🔗 Join Game</button>
+                
+                <div id="joinGameSection" style="display: none;">
+                    <div class="input-group">
+                        <label>Room Code:</label>
+                        <input type="text" id="roomCode" placeholder="Enter room code" maxlength="6">
+                    </div>
+                    <button class="btn" onclick="joinGame()">Join Room</button>
+                </div>
+                
+                <div id="gameCodeDisplay" style="display: none;">
+                    <h3>Share this code with your friends:</h3>
+                    <h2 id="gameCode" style="color: #FFD700; font-size: 2em; margin: 10px 0;"></h2>
+                    <p>Players in lobby:</p>
+                    <div class="players-list" id="playersList"></div>
+                    <button class="btn" id="startGameBtn" onclick="startGame()" style="display: none;">🚀 Start Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-screen">
+            <div class="board-container">
+                <div class="board" id="gameBoard">
+                    <!-- Top row -->
+                    <div class="corner free-parking">
+                        <div>🅿️<br>FREE<br>PARKING</div>
+                    </div>
+                    <div class="side top" id="topSide"></div>
+                    <div class="corner go-to-jail">
+                        <div>👮<br>GO TO<br>JAIL</div>
+                    </div>
+                    
+                    <!-- Middle row -->
+                    <div class="side left" id="leftSide"></div>
+                    <div class="center-area">
+                        <div class="logo">METROPLEX<br>EMPIRE</div>
+                        <div class="dice-container">
+                            <div class="dice" id="dice1">1</div>
+                            <div class="dice" id="dice2">1</div>
+                        </div>
+                        <button class="btn" id="rollBtn" onclick="rollDice()">🎲 Roll Dice</button>
+                    </div>
+                    <div class="side right" id="rightSide"></div>
+                    
+                    <!-- Bottom row -->
+                    <div class="corner jail">
+                        <div>🔒<br>JAIL /<br>VISITING</div>
+                    </div>
+                    <div class="side bottom" id="bottomSide"></div>
+                    <div class="corner go">
+                        <div>🏁<br>COLLECT<br>$200</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-info" id="playersInfo"></div>
+            
+            <div class="control-panel">
+                <button class="btn" onclick="endTurn()">⏭️ End Turn</button>
+                <button class="btn" onclick="showTradeModal()">🤝 Trade</button>
+                <button class="btn" onclick="showPropertiesModal()">🏘️ My Properties</button>
+            </div>
+
+            <div class="status-message" id="statusMessage">
+                Welcome to Metroplex Empire! Roll the dice to start.
+            </div>
+        </div>
+
+        <!-- Property Modal -->
+        <div class="property-modal" id="propertyModal">
+            <div class="modal-content">
+                <h3 id="modalTitle">Property Details</h3>
+                <div id="modalContent"></div>
+                <button class="btn" onclick="closeModal()">Close</button>
+                <button class="btn" id="buyBtn" onclick="buyProperty()" style="display: none;">Buy Property</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            players: [],
+            currentPlayer: 0,
+            board: [],
+            isHost: false,
+            myPlayerId: null,
+            roomCode: null,
+            gameStarted: false
+        };
+
+        // WebRTC peer connections (simplified for demo - in real implementation you'd use PeerJS)
+        let connections = new Map();
+
+        // Property data
+        const properties = [
+            // Bottom row (right to left from GO)
+            {name: "Tech Valley", color: "#8B4513", price: 60, rent: [2, 10, 30, 90, 160, 250], type: "property"},
+            {name: "Innovation Lane", color: "#8B4513", price: 60, rent: [4, 20, 60, 180, 320, 450], type: "property"},
+            {name: "Metro Transit", color: "#000", price: 200, rent: [25, 50, 100, 200], type: "railroad"},
+            {name: "Silicon Street", color: "#87CEEB", price: 100, rent: [6, 30, 90, 270, 400, 550], type: "property"},
+            {name: "Startup Square", color: "#87CEEB", price: 100, rent: [6, 30, 90, 270, 400, 550], type: "property"},
+            {name: "Data Drive", color: "#87CEEB", price: 120, rent: [8, 40, 100, 300, 450, 600], type: "property"},
+            
+            // Left side (bottom to top)
+            {name: "Cloud Computing Co.", color: "#FF1493", price: 140, rent: [10, 50, 150, 450, 625, 750], type: "property"},
+            {name: "Digital District", color: "#FF1493", price: 140, rent: [10, 50, 150, 450, 625, 750], type: "property"},
+            {name: "Power Grid", color: "#FFF", price: 150, rent: [], type: "utility"},
+            {name: "Virtual Avenue", color: "#FF1493", price: 160, rent: [12, 60, 180, 500, 700, 900], type: "property"},
+            {name: "Network Express", color: "#000", price: 200, rent: [25, 50, 100, 200], type: "railroad"},
+            {name: "Cyber Center", color: "#FFA500", price: 180, rent: [14, 70, 200, 550, 750, 950], type: "property"},
+            {name: "Bitcoin Boulevard", color: "#FFA500", price: 180, rent: [14, 70, 200, 550, 750, 950], type: "property"},
+            {name: "Crypto Court", color: "#FFA500", price: 200, rent: [16, 80, 220, 600, 800, 1000], type: "property"},
+            
+            // Top side (left to right)
+            {name: "AI Alley", color: "#DC143C", price: 220, rent: [18, 90, 250, 700, 875, 1050], type: "property"},
+            {name: "Machine Learning Mall", color: "#DC143C", price: 220, rent: [18, 90, 250, 700, 875, 1050], type: "property"},
+            {name: "Community Chest", color: "#FFF", price: 0, rent: [], type: "community"},
+            {name: "Robotics Row", color: "#DC143C", price: 240, rent: [20, 100, 300, 750, 925, 1100], type: "property"},
+            {name: "Quantum Railway", color: "#000", price: 200, rent: [25, 50, 100, 200], type: "railroad"},
+            {name: "Quantum Quarter", color: "#FFFF00", price: 260, rent: [22, 110, 330, 800, 975, 1150], type: "property"},
+            {name: "Nano Network", color: "#FFFF00", price: 260, rent: [22, 110, 330, 800, 975, 1150], type: "property"},
+            {name: "Water Works", color: "#FFF", price: 150, rent: [], type: "utility"},
+            {name: "Hologram Heights", color: "#FFFF00", price: 280, rent: [24, 120, 360, 850, 1025, 1200], type: "property"},
+            
+            // Right side (top to bottom)
+            {name: "Space Station Street", color: "#008000", price: 300, rent: [26, 130, 390, 900, 1100, 1275], type: "property"},
+            {name: "Orbital Office", color: "#008000", price: 300, rent: [26, 130, 390, 900, 1100, 1275], type: "property"},
+            {name: "Chance", color: "#FFF", price: 0, rent: [], type: "chance"},
+            {name: "Mars Market", color: "#008000", price: 320, rent: [28, 150, 450, 1000, 1200, 1400], type: "property"},
+            {name: "Hyperloop Hub", color: "#000", price: 200, rent: [25, 50, 100, 200], type: "railroad"},
+            {name: "Luxury Tax", color: "#FFF", price: 0, rent: [], type: "tax"},
+            {name: "Galaxy Gardens", color: "#000080", price: 350, rent: [35, 175, 500, 1100, 1300, 1500], type: "property"},
+            {name: "Universe Plaza", color: "#000080", price: 400, rent: [50, 200, 600, 1400, 1700, 2000], type: "property"}
+        ];
+
+        // Initialize game
+        function init() {
+            createBoard();
+            updateDisplay();
+        }
+
+        function createBoard() {
+            const sides = ['bottom', 'left', 'top', 'right'];
+            const sideLengths = [6, 8, 6, 8];
+            let propertyIndex = 0;
+
+            sides.forEach((side, sideIndex) => {
+                const sideElement = document.getElementById(`${side}Side`);
+                const length = sideLengths[sideIndex];
+                
+                for (let i = 0; i < length; i++) {
+                    if (propertyIndex < properties.length) {
+                        const property = properties[propertyIndex];
+                        const propertyElement = document.createElement('div');
+                        propertyElement.className = 'property';
+                        propertyElement.dataset.index = propertyIndex;
+                        propertyElement.onclick = () => showPropertyModal(propertyIndex);
+
+                        if (property.type === 'property') {
+                            propertyElement.innerHTML = `
+                                <div class="property-color" style="background: ${property.color}"></div>
+                                <div class="property-name">${property.name}</div>
+                                <div class="property-price">$${property.price}</div>
+                            `;
+                        } else {
+                            propertyElement.innerHTML = `
+                                <div class="property-name">${property.name}</div>
+                                ${property.price > 0 ? `<div class="property-price">$${property.price}</div>` : ''}
+                            `;
+                        }
+
+                        sideElement.appendChild(propertyElement);
+                        propertyIndex++;
+                    }
+                }
+            });
+        }
+
+        function createGame() {
+            const name = document.getElementById('playerName').value.trim();
+            if (!name) {
+                alert('Please enter your name');
+                return;
+            }
+
+            gameState.isHost = true;
+            gameState.roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            gameState.myPlayerId = 'host';
+            
+            // Add host as first player
+            gameState.players.push({
+                id: 'host',
+                name: name,
+                money: 1500,
+                position: 0,
+                properties: [],
+                inJail: false,
+                color: '#e74c3c'
+            });
+
+            document.getElementById('gameCode').textContent = gameState.roomCode;
+            document.getElementById('gameCodeDisplay').style.display = 'block';
+            updatePlayersList();
+        }
+
+        function showJoinGame() {
+            document.getElementById('joinGameSection').style.display = 'block';
+        }
+
+        function joinGame() {
+            const name = document.getElementById('playerName').value.trim();
+            const code = document.getElementById('roomCode').value.trim().toUpperCase();
+            
+            if (!name || !code) {
+                alert('Please enter your name and room code');
+                return;
+            }
+
+            // In a real implementation, this would connect via WebRTC
+            // For demo purposes, we'll simulate joining
+            gameState.myPlayerId = 'player_' + Date.now();
+            gameState.roomCode = code;
+            
+            gameState.players.push({
+                id: gameState.myPlayerId,
+                name: name,
+                money: 1500,
+                position: 0,
+                properties: [],
+                inJail: false,
+                color: ['#3498db', '#2ecc71', '#f39c12'][gameState.players.length % 3]
+            });
+
+            startGame();
+        }
+
+        function updatePlayersList() {
+            const list = document.getElementById('playersList');
+            list.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const item = document.createElement('div');
+                item.className = 'player-item';
+                item.innerHTML = `
+                    <span>${player.name}</span>
+                    <span style="color: ${player.color}">●</span>
+                `;
+                list.appendChild(item);
+            });
+
+            if (gameState.players.length >= 2) {
+                document.getElementById('startGameBtn').style.display = 'block';
+            }
+        }
+
+        function startGame() {
+            gameState.gameStarted = true;
+            document.querySelector('.lobby-screen').classList.remove('active');
+            document.querySelector('.game-screen').classList.add('active');
+            
+            // Add some AI players for demo
+            if (gameState.players.length < 4) {
+                const aiNames = ['AI Bot', 'Computer', 'Robot Player'];
+                const aiColors = ['#3498db', '#2ecc71', '#f39c12'];
+                
+                for (let i = gameState.players.length; i < 4; i++) {
+                    gameState.players.push({
+                        id: 'ai_' + i,
+                        name: aiNames[i - 1] || `AI ${i}`,
+                        money: 1500,
+                        position: 0,
+                        properties: [],
+                        inJail: false,
+                        color: aiColors[i - 1] || '#9b59b6',
+                        isAI: true
+                    });
+                }
+            }
+
+            createPlayerTokens();
+            updateDisplay();
+            updateStatus(`${gameState.players[0].name}'s turn! Roll the dice to start.`);
+        }
+
+        function createPlayerTokens() {
+            gameState.players.forEach((player, index) => {
+                const token = document.createElement('div');
+                token.className = `player-token player${index + 1}`;
+                token.style.backgroundColor = player.color;
+                token.textContent = player.name.charAt(0).toUpperCase();
+                token.id = `token_${player.id}`;
+                
+                // Position at GO
+                positionToken(token, 0);
+                document.getElementById('gameBoard').appendChild(token);
+            });
+        }
+
+        function positionToken(token, position) {
+            // Calculate position on board based on property index
+            const corners = [
+                { bottom: '10px', right: '10px' }, // GO
+                { bottom: '10px', left: '10px' }, // Jail
+                { top: '10px', left: '10px' }, // Free Parking
+                { top: '10px', right: '10px' } // Go to Jail
+            ];
+
+            if (position === 0) { // GO
+                token.style.bottom = '15px';
+                token.style.right = '15px';
+            } else if (position <= 6) { // Bottom side
+                const propertyWidth = 100 / 6;
+                token.style.bottom = '15px';
+                token.style.right = `${15 + (position - 1) * propertyWidth + propertyWidth/2}%`;
+            } else if (position <= 14) { // Left side
+                const propertyHeight = 100 / 8;
+                token.style.left = '15px';
+                token.style.bottom = `${15 + (position - 7) * propertyHeight + propertyHeight/2}%`;
+            } else if (position <= 20) { // Top side
+                const propertyWidth = 100 / 6;
+                token.style.top = '15px';
+                token.style.left = `${15 + (position - 15) * propertyWidth + propertyWidth/2}%`;
+            } else { // Right side
+                const propertyHeight = 100 / 8;
+                token.style.right = '15px';
+                token.style.top = `${15 + (position - 21) * propertyHeight + propertyHeight/2}%`;
+            }
+
+            token.style.left = token.style.left || 'auto';
+            token.style.right = token.style.right || 'auto';
+            token.style.top = token.style.top || 'auto';
+            token.style.bottom = token.style.bottom || 'auto';
+        }
+
+        function rollDice() {
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+            if (!currentPlayer || (gameState.myPlayerId !== currentPlayer.id && !currentPlayer.isAI)) {
+                return;
+            }
+
+            const dice1 = Math.floor(Math.random() * 6) + 1;
+            const dice2 = Math.floor(Math.random() * 6) + 1;
+            const total = dice1 + dice2;
+
+            // Animate dice
+            document.getElementById('dice1').textContent = dice1;
+            document.getElementById('dice2').textContent = dice2;
+            document.getElementById('dice1').style.animation = 'roll 0.5s ease-in-out';
+            document.getElementById('dice2').style.animation = 'roll 0.5s ease-in-out';
+
+            setTimeout(() => {
+                document.getElementById('dice1').style.animation = '';
+                document.getElementById('dice2').style.animation = '';
+            }, 500);
+
+            // Move player
+            movePlayer(gameState.currentPlayer, total);
+            
+            updateStatus(`${currentPlayer.name} rolled ${dice1} + ${dice2} = ${total}`);
+            
+            // Disable roll button
+            document.getElementById('rollBtn').disabled = true;
+            document.getElementById('rollBtn').textContent = '🎲 Rolled';
+        }
+
+        function movePlayer(playerIndex, spaces) {
+            const player = gameState.players[playerIndex];
+            const oldPosition = player.position;
+            player.position = (player.position + spaces) % 28;
+
+            // Check if passed GO
+            if (player.position < oldPosition) {
+                player.money += 200;
+                updateStatus(`${player.name} passed GO and collected $200!`);
+            }
+
+            // Animate token movement
+            const token = document.getElementById(`token_${player.id}`);
+            positionToken(token, player.position);
+
+            setTimeout(() => {
+                handleLanding(playerIndex);
+            }, 600);
+
+            updateDisplay();
+        }
+
+        function handleLanding(playerIndex) {
+            const player = gameState.players[playerIndex];
+            const position = player.position;
+
+            // Handle special spaces
+            if (position === 0) {
+                updateStatus(`${player.name} landed on GO!`);
+            } else if (position === 7) {
+                updateStatus(`${player.name} is just visiting jail.`);
+            } else if (position === 14) {
+                updateStatus(`${player.name} gets free parking!`);
+            } else if (position === 21) {
+                // Go to jail
+                player.position = 7;
+                player.inJail = true;
+                positionToken(document.getElementById(`token_${player.id}`), 7);
+                updateStatus(`${player.name} goes to jail!`);
+            } else if (position > 0 && position < properties.length + 1) {
+                const propertyIndex = position - 1;
+                const property = properties[propertyIndex];
+                handlePropertyLanding(playerIndex, propertyIndex);
+            }
+        }
+
+        function handlePropertyLanding(playerIndex, propertyIndex) {
+            const player = gameState.players[playerIndex];
+            const property = properties[propertyIndex];
+            
+            if (property.type === 'chance') {
+                drawChanceCard(playerIndex);
+            } else if (property.type === 'community') {
+                drawCommunityCard(playerIndex);
+            } else if (property.type === 'tax') {
+                const tax = property.name === 'Luxury Tax' ? 75 : 200;
+                player.money -= tax;
+                updateStatus(`${player.name} pays ${tax} in taxes.`);
+            } else {
+                // Check if property is owned
+                const owner = gameState.players.find(p => p.properties.includes(propertyIndex));
+                if (owner && owner.id !== player.id) {
+                    const rent = calculateRent(propertyIndex, owner);
+                    player.money -= rent;
+                    owner.money += rent;
+                    updateStatus(`${player.name} pays ${rent} rent to ${owner.name}.`);
+                } else if (!owner && player.id === gameState.myPlayerId) {
+                    // Show buy option for human player
+                    showPropertyModal(propertyIndex);
+                } else if (!owner && player.isAI) {
+                    // AI decision to buy
+                    if (player.money >= property.price && Math.random() > 0.3) {
+                        buyPropertyForPlayer(playerIndex, propertyIndex);
+                    }
+                }
+            }
+            
+            updateDisplay();
+        }
+
+        function calculateRent(propertyIndex, owner) {
+            const property = properties[propertyIndex];
+            if (property.type === 'railroad') {
+                const railroads = owner.properties.filter(p => properties[p].type === 'railroad').length;
+                return property.rent[railroads - 1] || property.rent[0];
+            } else if (property.type === 'utility') {
+                const utilities = owner.properties.filter(p => properties[p].type === 'utility').length;
+                return utilities === 2 ? 100 : 40; // Simplified utility rent
+            } else {
+                return property.rent[0]; // Base rent for now
+            }
+        }
+
+        function drawChanceCard(playerIndex) {
+            const player = gameState.players[playerIndex];
+            const chanceCards = [
+                { text: "Advance to GO and collect $200", action: () => { player.position = 0; player.money += 200; }},
+                { text: "Bank pays you dividend of $50", action: () => player.money += 50 },
+                { text: "Pay poor tax of $15", action: () => player.money -= 15 },
+                { text: "Your building loan matures - collect $150", action: () => player.money += 150 },
+                { text: "Go to Jail directly", action: () => { player.position = 7; player.inJail = true; }}
+            ];
+            
+            const card = chanceCards[Math.floor(Math.random() * chanceCards.length)];
+            card.action();
+            updateStatus(`${player.name} drew Chance: ${card.text}`);
+        }
+
+        function drawCommunityCard(playerIndex) {
+            const player = gameState.players[playerIndex];
+            const communityCards = [
+                { text: "Doctor's fee - Pay $50", action: () => player.money -= 50 },
+                { text: "Bank error in your favor - collect $200", action: () => player.money += 200 },
+                { text: "Life insurance matures - collect $100", action: () => player.money += 100 },
+                { text: "Holiday fund matures - collect $100", action: () => player.money += 100 },
+                { text: "Income tax refund - collect $20", action: () => player.money += 20 }
+            ];
+            
+            const card = communityCards[Math.floor(Math.random() * communityCards.length)];
+            card.action();
+            updateStatus(`${player.name} drew Community Chest: ${card.text}`);
+        }
+
+        function showPropertyModal(propertyIndex) {
+            const property = properties[propertyIndex];
+            const owner = gameState.players.find(p => p.properties.includes(propertyIndex));
+            
+            document.getElementById('modalTitle').textContent = property.name;
+            
+            let content = `<p><strong>Price:</strong> ${property.price}</p>`;
+            if (property.type === 'property') {
+                content += `<p><strong>Rent:</strong> ${property.rent[0]}</p>`;
+                content += `<p><strong>Color Group:</strong> <span style="color: ${property.color};">●</span></p>`;
+            }
+            
+            if (owner) {
+                content += `<p><strong>Owner:</strong> ${owner.name}</p>`;
+            }
+            
+            document.getElementById('modalContent').innerHTML = content;
+            
+            const buyBtn = document.getElementById('buyBtn');
+            if (!owner && gameState.players[gameState.currentPlayer].money >= property.price && 
+                gameState.players[gameState.currentPlayer].id === gameState.myPlayerId) {
+                buyBtn.style.display = 'block';
+                buyBtn.onclick = () => buyProperty(propertyIndex);
+            } else {
+                buyBtn.style.display = 'none';
+            }
+            
+            document.getElementById('propertyModal').style.display = 'flex';
+        }
+
+        function buyProperty(propertyIndex = null) {
+            if (propertyIndex === null) return;
+            
+            const player = gameState.players[gameState.currentPlayer];
+            const property = properties[propertyIndex];
+            
+            if (player.money >= property.price) {
+                buyPropertyForPlayer(gameState.currentPlayer, propertyIndex);
+                closeModal();
+            }
+        }
+
+        function buyPropertyForPlayer(playerIndex, propertyIndex) {
+            const player = gameState.players[playerIndex];
+            const property = properties[propertyIndex];
+            
+            player.money -= property.price;
+            player.properties.push(propertyIndex);
+            
+            updateStatus(`${player.name} bought ${property.name} for ${property.price}!`);
+            updateDisplay();
+        }
+
+        function closeModal() {
+            document.getElementById('propertyModal').style.display = 'none';
+        }
+
+        function endTurn() {
+            gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+            const nextPlayer = gameState.players[gameState.currentPlayer];
+            
+            document.getElementById('rollBtn').disabled = false;
+            document.getElementById('rollBtn').textContent = '🎲 Roll Dice';
+            
+            updateStatus(`${nextPlayer.name}'s turn!`);
+            updateDisplay();
+            
+            // AI turn
+            if (nextPlayer.isAI) {
+                setTimeout(() => {
+                    rollDice();
+                    setTimeout(() => endTurn(), 2000);
+                }, 1000);
+            }
+        }
+
+        function showTradeModal() {
+            alert('Trading system coming soon! You can negotiate trades with other players.');
+        }
+
+        function showPropertiesModal() {
+            const player = gameState.players.find(p => p.id === gameState.myPlayerId);
+            if (!player) return;
+            
+            let content = '<h3>Your Properties:</h3>';
+            if (player.properties.length === 0) {
+                content += '<p>You don\'t own any properties yet.</p>';
+            } else {
+                player.properties.forEach(propIndex => {
+                    const prop = properties[propIndex];
+                    content += `<p>${prop.name} - ${prop.price}</p>`;
+                });
+            }
+            
+            document.getElementById('modalTitle').textContent = 'My Properties';
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('buyBtn').style.display = 'none';
+            document.getElementById('propertyModal').style.display = 'flex';
+        }
+
+        function updateDisplay() {
+            const playersInfo = document.getElementById('playersInfo');
+            playersInfo.innerHTML = '';
+            
+            gameState.players.forEach((player, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player-info';
+                if (index === gameState.currentPlayer) {
+                    playerDiv.classList.add('active');
+                }
+                
+                playerDiv.innerHTML = `
+                    <div class="player-name" style="color: ${player.color}">${player.name}</div>
+                    <div class="player-money">${player.money}</div>
+                    <div>Properties: ${player.properties.length}</div>
+                `;
+                
+                playersInfo.appendChild(playerDiv);
+            });
+        }
+
+        function updateStatus(message) {
+            document.getElementById('statusMessage').textContent = message;
+        }
+
+        // Initialize the game when page loads
+        window.onload = init;
+
+        // Handle window resize for mobile
+        window.addEventListener('resize', () => {
+            gameState.players.forEach(player => {
+                const token = document.getElementById(`token_${player.id}`);
+                if (token) {
+                    positionToken(token, player.position);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
